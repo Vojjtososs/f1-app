@@ -1,0 +1,99 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>F1 Calendar {{ seasonYear }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        aria-label="Reload calendar"
+        [disabled]="loading()"
+        (click)="loadMeetings()"
+      >
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-content">
+    @if (loading() && meetings().length === 0) {
+      <div class="state-message" role="status">
+        <ion-spinner aria-hidden="true"></ion-spinner>
+        <p>Loading {{ seasonYear }} Grand Prix calendar…</p>
+      </div>
+    } @else if (errorMessage() && meetings().length === 0) {
+      <div class="state-message" role="alert">
+        <p class="error-message">{{ errorMessage() }}</p>
+        <ion-button (click)="loadMeetings()">Retry</ion-button>
+      </div>
+    } @else if (meetings().length === 0) {
+      <p class="state-message">No Grand Prix races found for {{ seasonYear }}.</p>
+    } @else {
+      @if (selectedMeeting(); as race) {
+        <ion-card class="countdown-card">
+          <ion-card-header>
+            <ion-card-subtitle>
+              {{ flagFor(race) }} {{ race.circuit_short_name }} · {{ race.date_start | date: 'd MMM y, HH:mm' }}
+            </ion-card-subtitle>
+            <ion-card-title>{{ race.meeting_official_name }}</ion-card-title>
+          </ion-card-header>
+
+          <ion-card-content>
+            @if (countdown(); as cd) {
+              @if (cd.isPast) {
+                <ion-badge color="medium">Completed Race</ion-badge>
+              } @else {
+                <div class="countdown-grid" aria-live="polite">
+                  <div class="countdown-unit">
+                    <span class="countdown-value">{{ cd.days }}</span>
+                    <span class="countdown-label">Days</span>
+                  </div>
+                  <div class="countdown-unit">
+                    <span class="countdown-value">{{ cd.hours }}</span>
+                    <span class="countdown-label">Hours</span>
+                  </div>
+                  <div class="countdown-unit">
+                    <span class="countdown-value">{{ cd.minutes }}</span>
+                    <span class="countdown-label">Minutes</span>
+                  </div>
+                </div>
+              }
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+
+      @if (dataSource() === 'jolpica') {
+        <p class="fallback-note">
+          OpenF1 is currently restricted during a live session – showing {{ seasonYear }} schedule from Jolpica F1 API.
+        </p>
+      }
+
+      <ion-list>
+        <ion-list-header>
+          <ion-label>{{ seasonYear }} Grand Prix Schedule</ion-label>
+          <ion-note class="ion-padding-end">{{ meetings().length }} races</ion-note>
+        </ion-list-header>
+
+        @for (meeting of meetings(); track meeting.meeting_key) {
+          <ion-item
+            button
+            [detail]="false"
+            [class.selected-race]="meeting.meeting_key === selectedMeetingKey()"
+            (click)="selectMeeting(meeting)"
+          >
+            <span class="race-flag" slot="start" aria-hidden="true">{{ flagFor(meeting) }}</span>
+            <ion-label>
+              <h2>{{ meeting.meeting_official_name }}</h2>
+              <p>{{ meeting.circuit_short_name }} · {{ meeting.country_name }}</p>
+            </ion-label>
+            <ion-note slot="end">{{ meeting.date_start | date: 'd MMM' }}</ion-note>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+</ion-content>

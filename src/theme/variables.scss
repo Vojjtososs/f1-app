@@ -1,2 +1,13 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Ionic theming variables – restrained Formula 1 red (#e10600) primary palette.
+// For more information: https://ionicframework.com/docs/theming/
+
+:root {
+  --ion-color-primary: #e10600;
+  --ion-color-primary-rgb: 225, 6, 0;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #c60500;
+  --ion-color-primary-tint: #e41f1a;
+
+  --ion-tab-bar-color-selected: var(--ion-color-primary);
+}

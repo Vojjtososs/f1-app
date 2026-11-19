@@ -1,0 +1,63 @@
+.page-content {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.countdown-card {
+  border-top: 4px solid var(--ion-color-primary);
+}
+
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.countdown-value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ion-color-primary);
+}
+
+.countdown-label {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ion-color-medium);
+}
+
+.race-flag {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.selected-race {
+  --border-color: var(--ion-color-primary);
+  border-left: 4px solid var(--ion-color-primary);
+}
+
+.fallback-note {
+  margin: 0 1rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.state-message {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.error-message {
+  color: var(--ion-color-danger);
+}
