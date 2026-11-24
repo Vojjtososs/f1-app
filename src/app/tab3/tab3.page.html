@@ -1,0 +1,122 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Drivers</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        aria-label="Reload drivers"
+        [disabled]="loading()"
+        (click)="loadDrivers()"
+      >
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [value]="activeSegment()" (ionChange)="onSegmentChange($event)">
+      <ion-segment-button value="all">
+        <ion-label>All Drivers</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="favorites">
+        <ion-label>Favorites ({{ favoriteCount() }})</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Search by driver or team..."
+      [value]="searchQuery()"
+      (ionInput)="onSearchInput($event)"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-content">
+    @if (loading() && drivers().length === 0) {
+      <div class="state-message" role="status">
+        <ion-spinner aria-hidden="true"></ion-spinner>
+        <p>Loading Formula 1 drivers…</p>
+      </div>
+    } @else if (errorMessage() && drivers().length === 0) {
+      <div class="state-message" role="alert">
+        <p class="error-message">{{ errorMessage() }}</p>
+        <ion-button (click)="loadDrivers()">Retry</ion-button>
+      </div>
+    } @else if (filteredDrivers().length === 0) {
+      <p class="state-message">
+        @if (activeSegment() === 'favorites' && !searchQuery().trim()) {
+          No favorite drivers yet. Tap the star icon next to a driver to save them.
+        } @else {
+          No matching drivers found.
+        }
+      </p>
+    } @else {
+      <ion-list>
+        @for (driver of filteredDrivers(); track driver.driver_number) {
+          <ion-item>
+            <ion-avatar
+              slot="start"
+              class="driver-avatar"
+              [style.border-color]="teamColorFor(driver)"
+            >
+              @if (hasHeadshot(driver)) {
+                <img
+                  [src]="driver.headshot_url!"
+                  [alt]="driver.full_name"
+                  referrerpolicy="no-referrer"
+                  (error)="onImageError(driver.driver_number)"
+                />
+              } @else {
+                <div
+                  class="avatar-fallback"
+                  [style.background-color]="teamColorFor(driver)"
+                >
+                  {{ initialsFor(driver) }}
+                </div>
+              }
+            </ion-avatar>
+
+            <ion-label>
+              <div class="driver-heading">
+                <h2>{{ driver.full_name }}</h2>
+                <span class="driver-acronym">{{ driver.name_acronym }}</span>
+              </div>
+              <div class="driver-meta">
+                <ion-badge
+                  class="team-badge"
+                  [style.--background]="teamColorFor(driver)"
+                >
+                  {{ driver.team_name }}
+                </ion-badge>
+                <span class="driver-number">#{{ driver.driver_number }}</span>
+              </div>
+            </ion-label>
+
+            <ion-button
+              slot="end"
+              fill="clear"
+              [color]="favorites.isFavorite(driver.driver_number) ? 'warning' : 'medium'"
+              [attr.aria-label]="
+                favorites.isFavorite(driver.driver_number)
+                  ? 'Remove ' + driver.full_name + ' from favorites'
+                  : 'Add ' + driver.full_name + ' to favorites'
+              "
+              (click)="toggleFavorite(driver.driver_number)"
+            >
+              <ion-icon
+                slot="icon-only"
+                [name]="favorites.isFavorite(driver.driver_number) ? 'star' : 'star-outline'"
+              ></ion-icon>
+            </ion-button>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+</ion-content>

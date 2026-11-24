@@ -7,7 +7,11 @@ import {
   IonTabs,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { calendarOutline, radioOutline } from 'ionicons/icons';
+import {
+  calendarOutline,
+  peopleOutline,
+  radioOutline,
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-tabs',
@@ -21,6 +25,7 @@ export class TabsPage {
   constructor() {
     addIcons({
       calendarOutline,
+      peopleOutline,
       radioOutline,
     });
   }
