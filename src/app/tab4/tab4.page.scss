@@ -1,0 +1,38 @@
+.page-content {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.position {
+  min-width: 1.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.position.top-three {
+  color: var(--ion-color-primary);
+}
+
+.entry-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.driver-code {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ion-color-medium);
+}
+
+.state-message {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.error-message {
+  color: var(--ion-color-danger);
+}

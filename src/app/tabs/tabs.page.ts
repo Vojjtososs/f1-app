@@ -11,6 +11,7 @@ import {
   calendarOutline,
   peopleOutline,
   radioOutline,
+  trophyOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -27,6 +28,7 @@ export class TabsPage {
       calendarOutline,
       peopleOutline,
       radioOutline,
+      trophyOutline,
     });
   }
 }
