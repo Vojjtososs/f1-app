@@ -1,5 +1,7 @@
 {
   "name": "f1-app-project",
-  "integrations": {},
+  "integrations": {
+    "capacitor": {}
+  },
   "type": "angular-standalone"
 }
