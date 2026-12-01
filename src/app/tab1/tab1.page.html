@@ -66,6 +66,15 @@
         </ion-card>
       }
 
+      <ion-item lines="none" class="demo-toggle">
+        <ion-toggle
+          [checked]="useDemoDate()"
+          (ionChange)="toggleDemoDate($event)"
+        >
+          Demo date (Oct 2026)
+        </ion-toggle>
+      </ion-item>
+
       @if (dataSource() === 'jolpica') {
         <p class="fallback-note">
           OpenF1 is currently restricted during a live session – showing {{ seasonYear }} schedule from Jolpica F1 API.

@@ -46,6 +46,12 @@
   border-left: 4px solid var(--ion-color-primary);
 }
 
+.demo-toggle {
+  --background: transparent;
+  margin: 0 0.25rem 0.25rem;
+  font-size: 0.9rem;
+}
+
 .fallback-note {
   margin: 0 1rem 0.5rem;
   font-size: 0.8rem;

@@ -21,8 +21,10 @@ import {
   IonRefresherContent,
   IonSpinner,
   IonTitle,
+  IonToggle,
   IonToolbar,
   type RefresherCustomEvent,
+  type ToggleCustomEvent,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { refreshOutline } from 'ionicons/icons';
@@ -61,6 +63,7 @@ import { F1DataSource, OpenF1Service } from '../services/open-f1.service';
     IonRefresherContent,
     IonSpinner,
     IonTitle,
+    IonToggle,
     IonToolbar,
   ],
 })
@@ -69,9 +72,13 @@ export class Tab1Page {
   private readonly haptics = inject(HapticsService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly demoStartMs = Date.parse('2026-10-15T12:00:00Z');
+  private demoActivatedAtMs = Date.now();
+
   readonly seasonYear = new Date().getFullYear();
   readonly meetings = signal<F1Meeting[]>([]);
   readonly selectedMeetingKey = signal<number | null>(null);
+  readonly useDemoDate = signal(false);
   readonly now = signal(new Date());
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -94,12 +101,12 @@ export class Tab1Page {
     addIcons({ refreshOutline });
 
     // Refresh countdown once every 30 seconds while the page is alive.
-    const timerId = setInterval(() => this.now.set(new Date()), 30_000);
+    const timerId = setInterval(() => this.now.set(this.getCurrentTime()), 30_000);
     this.destroyRef.onDestroy(() => clearInterval(timerId));
   }
 
   async ionViewWillEnter(): Promise<void> {
-    this.now.set(new Date());
+    this.now.set(this.getCurrentTime());
     if (this.meetings().length === 0) {
       await this.loadMeetings();
     }
@@ -112,7 +119,7 @@ export class Tab1Page {
 
     this.loading.set(true);
     this.errorMessage.set('');
-    this.now.set(new Date());
+    this.now.set(this.getCurrentTime());
 
     try {
       const result = await this.f1Api.getMeetings(this.seasonYear);
@@ -139,13 +146,40 @@ export class Tab1Page {
     await event.target.complete();
   }
 
+  async toggleDemoDate(event: ToggleCustomEvent): Promise<void> {
+    const enabled = event.detail.checked;
+    this.useDemoDate.set(enabled);
+    if (enabled) {
+      this.demoActivatedAtMs = Date.now();
+    }
+
+    const currentNow = this.getCurrentTime();
+    this.now.set(currentNow);
+
+    const nextRace = findNextMeeting(this.meetings(), currentNow);
+    if (nextRace) {
+      this.selectedMeetingKey.set(nextRace.meeting_key);
+    }
+
+    await this.haptics.lightImpact();
+  }
+
   async selectMeeting(meeting: F1Meeting): Promise<void> {
     this.selectedMeetingKey.set(meeting.meeting_key);
-    this.now.set(new Date());
+    this.now.set(this.getCurrentTime());
     await this.haptics.lightImpact();
   }
 
   flagFor(meeting: F1Meeting): string {
     return getCountryFlag(meeting.country_code, meeting.country_name);
+  }
+
+  private getCurrentTime(): Date {
+    if (!this.useDemoDate()) {
+      return new Date();
+    }
+
+    const elapsedMs = Date.now() - this.demoActivatedAtMs;
+    return new Date(this.demoStartMs + elapsedMs);
   }
 }

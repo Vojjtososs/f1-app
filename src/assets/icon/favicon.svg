@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#e10600" />
+  <!-- Bold angled F1 speed stripes -->
+  <path
+    fill="#ffffff"
+    d="M34 134l22-56c5-13 17-20 31-20h55l-8 20H90c-5 0-9 3-11 8l-3 7h46l-7 19H69l-9 22H34z"
+  />
+  <path
+    fill="#ffffff"
+    d="M126 134l30-76h22l-30 76h-22z"
+  />
+</svg>
