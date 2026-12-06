@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import {
   IonBadge,
   IonButton,
@@ -30,6 +30,7 @@ import { addIcons } from 'ionicons';
 import { refreshOutline } from 'ionicons/icons';
 import {
   F1Meeting,
+  RaceCountdown,
   calculateCountdown,
   findNextMeeting,
   getCountryFlag,
@@ -67,77 +68,81 @@ import { F1DataSource, OpenF1Service } from '../services/open-f1.service';
     IonToolbar,
   ],
 })
-export class Tab1Page {
-  private readonly f1Api = inject(OpenF1Service);
-  private readonly haptics = inject(HapticsService);
-  private readonly destroyRef = inject(DestroyRef);
+export class Tab1Page implements OnDestroy {
+  private f1Api = inject(OpenF1Service);
+  private haptics = inject(HapticsService);
+  private cdr = inject(ChangeDetectorRef);
 
-  private readonly demoStartMs = Date.parse('2026-10-15T12:00:00Z');
+  private demoStartMs = Date.parse('2026-10-15T12:00:00Z');
   private demoActivatedAtMs = Date.now();
+  private timerId: ReturnType<typeof setInterval>;
 
-  readonly seasonYear = new Date().getFullYear();
-  readonly meetings = signal<F1Meeting[]>([]);
-  readonly selectedMeetingKey = signal<number | null>(null);
-  readonly useDemoDate = signal(false);
-  readonly now = signal(new Date());
-  readonly loading = signal(false);
-  readonly errorMessage = signal('');
-  readonly dataSource = signal<F1DataSource>('openf1');
+  seasonYear = new Date().getFullYear();
+  meetings: F1Meeting[] = [];
+  selectedMeetingKey: number | null = null;
+  useDemoDate = false;
+  now = new Date();
+  loading = false;
+  errorMessage = '';
+  dataSource: F1DataSource = 'openf1';
 
-  readonly selectedMeeting = computed(() =>
-    this.meetings().find((m) => m.meeting_key === this.selectedMeetingKey()) ?? null,
-  );
+  constructor() {
+    addIcons({ refreshOutline });
+    this.timerId = setInterval(() => {
+      this.now = this.getCurrentTime();
+      this.cdr.markForCheck();
+    }, 30000);
+  }
 
-  readonly countdown = computed(() => {
-    const meeting = this.selectedMeeting();
+  ngOnDestroy(): void {
+    clearInterval(this.timerId);
+  }
+
+  get selectedMeeting(): F1Meeting | null {
+    return this.meetings.find((m) => m.meeting_key === this.selectedMeetingKey) ?? null;
+  }
+
+  get countdown(): RaceCountdown | null {
+    const meeting = this.selectedMeeting;
     if (!meeting) {
       return null;
     }
 
-    return calculateCountdown(meeting.date_start, this.now());
-  });
-
-  constructor() {
-    addIcons({ refreshOutline });
-
-    // Refresh countdown once every 30 seconds while the page is alive.
-    const timerId = setInterval(() => this.now.set(this.getCurrentTime()), 30_000);
-    this.destroyRef.onDestroy(() => clearInterval(timerId));
+    return calculateCountdown(meeting.date_start, this.now);
   }
 
   async ionViewWillEnter(): Promise<void> {
-    this.now.set(this.getCurrentTime());
-    if (this.meetings().length === 0) {
+    this.now = this.getCurrentTime();
+    if (this.meetings.length === 0) {
       await this.loadMeetings();
     }
   }
 
   async loadMeetings(): Promise<void> {
-    if (this.loading()) {
+    if (this.loading) {
       return;
     }
 
-    this.loading.set(true);
-    this.errorMessage.set('');
-    this.now.set(this.getCurrentTime());
+    this.loading = true;
+    this.errorMessage = '';
+    this.now = this.getCurrentTime();
+    this.cdr.markForCheck();
 
     try {
       const result = await this.f1Api.getMeetings(this.seasonYear);
-      this.meetings.set(result.items);
-      this.dataSource.set(result.source);
+      this.meetings = result.items;
+      this.dataSource = result.source;
 
-      // Keep user's current selection if still present, otherwise pick the next upcoming race.
-      const currentKey = this.selectedMeetingKey();
-      const stillExists = result.items.some((m) => m.meeting_key === currentKey);
-      if (!stillExists) {
-        const nextRace = findNextMeeting(result.items, this.now());
-        this.selectedMeetingKey.set(nextRace?.meeting_key ?? null);
+      const exists = result.items.some((m) => m.meeting_key === this.selectedMeetingKey);
+      if (!exists) {
+        const nextRace = findNextMeeting(result.items, this.now);
+        this.selectedMeetingKey = nextRace ? nextRace.meeting_key : null;
       }
-    } catch (error) {
-      console.error('Failed to load F1 calendar.', error);
-      this.errorMessage.set('Could not load the F1 race calendar. Please try again.');
+    } catch {
+      this.errorMessage = 'Could not load the F1 race calendar. Please try again.';
     } finally {
-      this.loading.set(false);
+      this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -147,26 +152,25 @@ export class Tab1Page {
   }
 
   async toggleDemoDate(event: ToggleCustomEvent): Promise<void> {
-    const enabled = event.detail.checked;
-    this.useDemoDate.set(enabled);
-    if (enabled) {
+    this.useDemoDate = event.detail.checked;
+    if (this.useDemoDate) {
       this.demoActivatedAtMs = Date.now();
     }
 
-    const currentNow = this.getCurrentTime();
-    this.now.set(currentNow);
-
-    const nextRace = findNextMeeting(this.meetings(), currentNow);
+    this.now = this.getCurrentTime();
+    const nextRace = findNextMeeting(this.meetings, this.now);
     if (nextRace) {
-      this.selectedMeetingKey.set(nextRace.meeting_key);
+      this.selectedMeetingKey = nextRace.meeting_key;
     }
 
+    this.cdr.markForCheck();
     await this.haptics.lightImpact();
   }
 
   async selectMeeting(meeting: F1Meeting): Promise<void> {
-    this.selectedMeetingKey.set(meeting.meeting_key);
-    this.now.set(this.getCurrentTime());
+    this.selectedMeetingKey = meeting.meeting_key;
+    this.now = this.getCurrentTime();
+    this.cdr.markForCheck();
     await this.haptics.lightImpact();
   }
 
@@ -175,11 +179,11 @@ export class Tab1Page {
   }
 
   private getCurrentTime(): Date {
-    if (!this.useDemoDate()) {
+    if (!this.useDemoDate) {
       return new Date();
     }
 
-    const elapsedMs = Date.now() - this.demoActivatedAtMs;
-    return new Date(this.demoStartMs + elapsedMs);
+    const elapsed = Date.now() - this.demoActivatedAtMs;
+    return new Date(this.demoStartMs + elapsed);
   }
 }

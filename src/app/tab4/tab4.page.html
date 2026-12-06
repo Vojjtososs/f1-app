@@ -4,7 +4,7 @@
     <ion-buttons slot="end">
       <ion-button
         aria-label="Reload standings"
-        [disabled]="loading()"
+        [disabled]="loading"
         (click)="loadStandings()"
       >
         <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
@@ -13,7 +13,7 @@
   </ion-toolbar>
 
   <ion-toolbar>
-    <ion-segment [value]="activeSegment()" (ionChange)="onSegmentChange($event)">
+    <ion-segment [value]="activeSegment" (ionChange)="onSegmentChange($event)">
       <ion-segment-button value="drivers">
         <ion-label>Drivers</ion-label>
       </ion-segment-button>
@@ -30,22 +30,22 @@
   </ion-refresher>
 
   <div class="page-content">
-    @if (loading() && driverStandings().length === 0 && constructorStandings().length === 0) {
+    @if (loading && driverStandings.length === 0 && constructorStandings.length === 0) {
       <div class="state-message" role="status">
         <ion-spinner aria-hidden="true"></ion-spinner>
         <p>Loading {{ seasonYear }} championship standings…</p>
       </div>
-    } @else if (errorMessage() && driverStandings().length === 0) {
+    } @else if (errorMessage && driverStandings.length === 0) {
       <div class="state-message" role="alert">
-        <p class="error-message">{{ errorMessage() }}</p>
+        <p class="error-message">{{ errorMessage }}</p>
         <ion-button (click)="loadStandings()">Retry</ion-button>
       </div>
-    } @else if (activeSegment() === 'drivers') {
-      @if (driverStandings().length === 0) {
+    } @else if (activeSegment === 'drivers') {
+      @if (driverStandings.length === 0) {
         <p class="state-message">No driver standings available yet.</p>
       } @else {
         <ion-list>
-          @for (entry of driverStandings(); track entry.driverNumber) {
+          @for (entry of driverStandings; track entry.driverNumber) {
             <ion-item [style.border-left]="'4px solid ' + entry.teamColor">
               <span
                 slot="start"
@@ -76,11 +76,11 @@
         </ion-list>
       }
     } @else {
-      @if (constructorStandings().length === 0) {
+      @if (constructorStandings.length === 0) {
         <p class="state-message">No constructor standings available yet.</p>
       } @else {
         <ion-list>
-          @for (team of constructorStandings(); track team.constructorId) {
+          @for (team of constructorStandings; track team.constructorId) {
             <ion-item [style.border-left]="'4px solid ' + team.teamColor">
               <span
                 slot="start"

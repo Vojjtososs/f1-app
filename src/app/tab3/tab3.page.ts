@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import {
   IonAvatar,
   IonBadge,
@@ -24,16 +24,10 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { refreshOutline, star, starOutline } from 'ionicons/icons';
-import {
-  F1Driver,
-  formatTeamColor,
-  getDriverInitials,
-} from '../models/f1-driver';
+import { F1Driver, formatTeamColor, getDriverInitials } from '../models/f1-driver';
 import { FavoritesService } from '../services/favorites.service';
 import { HapticsService } from '../services/haptics.service';
 import { OpenF1Service } from '../services/open-f1.service';
-
-type DriverFilterTab = 'all' | 'favorites';
 
 @Component({
   selector: 'app-tab3',
@@ -61,30 +55,32 @@ type DriverFilterTab = 'all' | 'favorites';
   ],
 })
 export class Tab3Page {
-  private readonly f1Api = inject(OpenF1Service);
-  private readonly haptics = inject(HapticsService);
-  readonly favorites = inject(FavoritesService);
+  private f1Api = inject(OpenF1Service);
+  private haptics = inject(HapticsService);
+  private cdr = inject(ChangeDetectorRef);
+  favorites = inject(FavoritesService);
 
-  readonly drivers = signal<F1Driver[]>([]);
-  readonly activeSegment = signal<DriverFilterTab>('all');
-  readonly searchQuery = signal('');
-  readonly failedImages = signal<ReadonlySet<number>>(new Set());
-  readonly loading = signal(false);
-  readonly errorMessage = signal('');
+  drivers: F1Driver[] = [];
+  activeSegment: 'all' | 'favorites' = 'all';
+  searchQuery = '';
+  failedImages: number[] = [];
+  loading = false;
+  errorMessage = '';
   private loadedFromFallback = false;
 
-  readonly favoriteCount = computed(() => {
-    const favSet = new Set(this.favorites.favoriteNumbers());
-    return this.drivers().filter((driver) => favSet.has(driver.driver_number)).length;
-  });
+  constructor() {
+    addIcons({ refreshOutline, star, starOutline });
+  }
 
-  readonly filteredDrivers = computed(() => {
-    const query = this.searchQuery().trim().toLowerCase();
-    const favoritesOnly = this.activeSegment() === 'favorites';
-    const favoriteNumbers = this.favorites.favoriteNumbers();
+  get favoriteCount(): number {
+    return this.drivers.filter((d) => this.favorites.isFavorite(d.driver_number)).length;
+  }
 
-    return this.drivers().filter((driver) => {
-      if (favoritesOnly && !favoriteNumbers.includes(driver.driver_number)) {
+  get filteredDrivers(): F1Driver[] {
+    const query = this.searchQuery.trim().toLowerCase();
+
+    return this.drivers.filter((driver) => {
+      if (this.activeSegment === 'favorites' && !this.favorites.isFavorite(driver.driver_number)) {
         return false;
       }
 
@@ -99,38 +95,35 @@ export class Tab3Page {
         String(driver.driver_number).includes(query)
       );
     });
-  });
-
-  constructor() {
-    addIcons({ refreshOutline, star, starOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
     await this.favorites.initialize();
-    // Retry OpenF1 automatically if nothing is loaded yet or previous load fell back without photos.
-    if (this.drivers().length === 0 || this.loadedFromFallback) {
+    this.cdr.markForCheck();
+    if (this.drivers.length === 0 || this.loadedFromFallback) {
       await this.loadDrivers();
     }
   }
 
   async loadDrivers(): Promise<void> {
-    if (this.loading()) {
+    if (this.loading) {
       return;
     }
 
-    this.loading.set(true);
-    this.errorMessage.set('');
-    this.failedImages.set(new Set());
+    this.loading = true;
+    this.errorMessage = '';
+    this.failedImages = [];
+    this.cdr.markForCheck();
 
     try {
       const result = await this.f1Api.getDrivers();
-      this.drivers.set(result.items);
+      this.drivers = result.items;
       this.loadedFromFallback = result.source !== 'openf1';
-    } catch (error) {
-      console.error('Failed to load F1 drivers.', error);
-      this.errorMessage.set('Could not load F1 drivers. Please try again.');
+    } catch {
+      this.errorMessage = 'Could not load F1 drivers. Please try again.';
     } finally {
-      this.loading.set(false);
+      this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -142,29 +135,28 @@ export class Tab3Page {
   onSegmentChange(event: SegmentCustomEvent): void {
     const value = event.detail.value;
     if (value === 'all' || value === 'favorites') {
-      this.activeSegment.set(value);
+      this.activeSegment = value;
     }
   }
 
   onSearchInput(event: SearchbarCustomEvent): void {
-    this.searchQuery.set(event.detail.value ?? '');
+    this.searchQuery = event.detail.value ?? '';
   }
 
   async toggleFavorite(driverNumber: number): Promise<void> {
     await this.favorites.toggle(driverNumber);
+    this.cdr.markForCheck();
     await this.haptics.mediumImpact();
   }
 
   hasHeadshot(driver: F1Driver): boolean {
-    return Boolean(driver.headshot_url) && !this.failedImages().has(driver.driver_number);
+    return Boolean(driver.headshot_url) && !this.failedImages.includes(driver.driver_number);
   }
 
   onImageError(driverNumber: number): void {
-    this.failedImages.update((current) => {
-      const next = new Set(current);
-      next.add(driverNumber);
-      return next;
-    });
+    if (!this.failedImages.includes(driverNumber)) {
+      this.failedImages.push(driverNumber);
+    }
   }
 
   teamColorFor(driver: F1Driver): string {

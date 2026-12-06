@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import {
   IonBadge,
   IonButton,
@@ -49,50 +49,46 @@ import { OpenF1Service } from '../services/open-f1.service';
     IonToolbar,
   ],
 })
-export class Tab2Page {
-  private readonly f1Api = inject(OpenF1Service);
-  private readonly haptics = inject(HapticsService);
-  private readonly destroyRef = inject(DestroyRef);
+export class Tab2Page implements OnDestroy {
+  private f1Api = inject(OpenF1Service);
+  private haptics = inject(HapticsService);
+  private cdr = inject(ChangeDetectorRef);
 
   private activeAudio: HTMLAudioElement | null = null;
 
-  readonly radios = signal<TeamRadioItem[]>([]);
-  readonly searchQuery = signal('');
-  readonly playingUrl = signal<string | null>(null);
-  readonly loading = signal(false);
-  readonly errorMessage = signal('');
-  readonly audioError = signal('');
-
-  readonly filteredRadios = computed(() => {
-    const query = this.searchQuery().trim().toLowerCase();
-    const list = this.radios();
-
-    if (!query) {
-      return list;
-    }
-
-    return list.filter((item) => {
-      const driverName = item.driver?.full_name.toLowerCase() ?? '';
-      const acronym = item.driver?.name_acronym.toLowerCase() ?? '';
-      const teamName = item.driver?.team_name.toLowerCase() ?? '';
-      const numberStr = String(item.radio.driver_number);
-
-      return (
-        driverName.includes(query) ||
-        acronym.includes(query) ||
-        teamName.includes(query) ||
-        numberStr.includes(query)
-      );
-    });
-  });
+  radios: TeamRadioItem[] = [];
+  searchQuery = '';
+  playingUrl: string | null = null;
+  loading = false;
+  errorMessage = '';
+  audioError = '';
 
   constructor() {
     addIcons({ pause, play, refreshOutline });
-    this.destroyRef.onDestroy(() => this.stopAudio());
+  }
+
+  ngOnDestroy(): void {
+    this.stopAudio();
+  }
+
+  get filteredRadios(): TeamRadioItem[] {
+    const query = this.searchQuery.trim().toLowerCase();
+    if (!query) {
+      return this.radios;
+    }
+
+    return this.radios.filter((item) => {
+      const name = item.driver?.full_name.toLowerCase() ?? '';
+      const code = item.driver?.name_acronym.toLowerCase() ?? '';
+      const team = item.driver?.team_name.toLowerCase() ?? '';
+      const num = String(item.radio.driver_number);
+
+      return name.includes(query) || code.includes(query) || team.includes(query) || num.includes(query);
+    });
   }
 
   async ionViewWillEnter(): Promise<void> {
-    if (this.radios().length === 0) {
+    if (this.radios.length === 0) {
       await this.loadTeamRadio();
     }
   }
@@ -102,27 +98,24 @@ export class Tab2Page {
   }
 
   async loadTeamRadio(): Promise<void> {
-    if (this.loading()) {
+    if (this.loading) {
       return;
     }
 
     this.stopAudio();
-    this.loading.set(true);
-    this.errorMessage.set('');
-    this.audioError.set('');
+    this.loading = true;
+    this.errorMessage = '';
+    this.audioError = '';
+    this.cdr.markForCheck();
 
     try {
-      const items = await this.f1Api.getTeamRadio();
-      this.radios.set(items);
+      this.radios = await this.f1Api.getTeamRadio();
     } catch (error) {
-      console.error('Failed to load team radio.', error);
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Could not load team radio messages. Please try again.';
-      this.errorMessage.set(message);
+      this.errorMessage =
+        error instanceof Error ? error.message : 'Could not load team radio messages. Please try again.';
     } finally {
-      this.loading.set(false);
+      this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -132,15 +125,14 @@ export class Tab2Page {
   }
 
   onSearchInput(event: SearchbarCustomEvent): void {
-    this.searchQuery.set(event.detail.value ?? '');
+    this.searchQuery = event.detail.value ?? '';
   }
 
   async togglePlayback(item: TeamRadioItem): Promise<void> {
     const url = item.radio.recording_url;
-    this.audioError.set('');
+    this.audioError = '';
 
-    // Pressing pause on the currently active message stops playback.
-    if (this.playingUrl() === url) {
+    if (this.playingUrl === url) {
       this.stopAudio();
       return;
     }
@@ -150,18 +142,21 @@ export class Tab2Page {
 
     const audio = new Audio(url);
     this.activeAudio = audio;
-    this.playingUrl.set(url);
+    this.playingUrl = url;
+    this.cdr.markForCheck();
 
     audio.addEventListener('ended', () => {
-      if (this.playingUrl() === url) {
-        this.playingUrl.set(null);
+      if (this.playingUrl === url) {
+        this.playingUrl = null;
+        this.cdr.markForCheck();
       }
     });
 
     audio.addEventListener('error', () => {
-      if (this.playingUrl() === url) {
-        this.playingUrl.set(null);
-        this.audioError.set('Audio playback failed for this team radio clip.');
+      if (this.playingUrl === url) {
+        this.playingUrl = null;
+        this.audioError = 'Audio playback failed for this team radio clip.';
+        this.cdr.markForCheck();
       }
     });
 
@@ -169,7 +164,8 @@ export class Tab2Page {
       await audio.play();
     } catch {
       this.stopAudio();
-      this.audioError.set('Audio playback could not be started.');
+      this.audioError = 'Audio playback could not be started.';
+      this.cdr.markForCheck();
     }
   }
 
@@ -179,7 +175,8 @@ export class Tab2Page {
       this.activeAudio.currentTime = 0;
       this.activeAudio = null;
     }
-    this.playingUrl.set(null);
+    this.playingUrl = null;
+    this.cdr.markForCheck();
   }
 
   teamColorFor(item: TeamRadioItem): string {

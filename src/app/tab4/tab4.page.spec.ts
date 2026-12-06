@@ -67,8 +67,8 @@ describe('Tab4Page', () => {
     await component.loadStandings();
 
     expect(component).toBeTruthy();
-    expect(component.driverStandings().length).toBe(1);
-    expect(component.constructorStandings().length).toBe(1);
-    expect(component.activeSegment()).toBe('drivers');
+    expect(component.driverStandings.length).toBe(1);
+    expect(component.constructorStandings.length).toBe(1);
+    expect(component.activeSegment).toBe('drivers');
   });
 });

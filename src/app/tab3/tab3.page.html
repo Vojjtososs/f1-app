@@ -4,7 +4,7 @@
     <ion-buttons slot="end">
       <ion-button
         aria-label="Reload drivers"
-        [disabled]="loading()"
+        [disabled]="loading"
         (click)="loadDrivers()"
       >
         <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
@@ -13,12 +13,12 @@
   </ion-toolbar>
 
   <ion-toolbar>
-    <ion-segment [value]="activeSegment()" (ionChange)="onSegmentChange($event)">
+    <ion-segment [value]="activeSegment" (ionChange)="onSegmentChange($event)">
       <ion-segment-button value="all">
         <ion-label>All Drivers</ion-label>
       </ion-segment-button>
       <ion-segment-button value="favorites">
-        <ion-label>Favorites ({{ favoriteCount() }})</ion-label>
+        <ion-label>Favorites ({{ favoriteCount }})</ion-label>
       </ion-segment-button>
     </ion-segment>
   </ion-toolbar>
@@ -26,7 +26,7 @@
   <ion-toolbar>
     <ion-searchbar
       placeholder="Search driver or team"
-      [value]="searchQuery()"
+      [value]="searchQuery"
       (ionInput)="onSearchInput($event)"
     ></ion-searchbar>
   </ion-toolbar>
@@ -38,19 +38,19 @@
   </ion-refresher>
 
   <div class="page-content">
-    @if (loading() && drivers().length === 0) {
+    @if (loading && drivers.length === 0) {
       <div class="state-message" role="status">
         <ion-spinner aria-hidden="true"></ion-spinner>
         <p>Loading Formula 1 drivers…</p>
       </div>
-    } @else if (errorMessage() && drivers().length === 0) {
+    } @else if (errorMessage && drivers.length === 0) {
       <div class="state-message" role="alert">
-        <p class="error-message">{{ errorMessage() }}</p>
+        <p class="error-message">{{ errorMessage }}</p>
         <ion-button (click)="loadDrivers()">Retry</ion-button>
       </div>
-    } @else if (filteredDrivers().length === 0) {
+    } @else if (filteredDrivers.length === 0) {
       <p class="state-message">
-        @if (activeSegment() === 'favorites' && !searchQuery().trim()) {
+        @if (activeSegment === 'favorites' && !searchQuery.trim()) {
           No favorite drivers yet. Tap the star icon next to a driver to save them.
         } @else {
           No matching drivers found.
@@ -58,7 +58,7 @@
       </p>
     } @else {
       <ion-list>
-        @for (driver of filteredDrivers(); track driver.driver_number) {
+        @for (driver of filteredDrivers; track driver.driver_number) {
           <ion-item>
             <ion-avatar
               slot="start"

@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { F1Driver } from '../models/f1-driver';
@@ -38,17 +37,21 @@ describe('Tab3Page', () => {
     },
   ];
 
-  const favoriteNumbersSignal = signal<number[]>([]);
-
   const favoritesMock = {
-    favoriteNumbers: favoriteNumbersSignal.asReadonly(),
+    favoriteNumbers: [] as number[],
     initialize: vi.fn(),
-    isFavorite: (driverNumber: number) => favoriteNumbersSignal().includes(driverNumber),
+    isFavorite(driverNumber: number) {
+      return this.favoriteNumbers.includes(driverNumber);
+    },
     toggle: vi.fn(async (driverNumber: number) => {
-      const exists = favoriteNumbersSignal().includes(driverNumber);
-      favoriteNumbersSignal.update((nums) =>
-        exists ? nums.filter((n) => n !== driverNumber) : [...nums, driverNumber],
-      );
+      const exists = favoritesMock.favoriteNumbers.includes(driverNumber);
+      if (exists) {
+        favoritesMock.favoriteNumbers = favoritesMock.favoriteNumbers.filter(
+          (n) => n !== driverNumber,
+        );
+      } else {
+        favoritesMock.favoriteNumbers = [...favoritesMock.favoriteNumbers, driverNumber];
+      }
       return !exists;
     }),
   };
@@ -64,7 +67,7 @@ describe('Tab3Page', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    favoriteNumbersSignal.set([]);
+    favoritesMock.favoriteNumbers = [];
     favoritesMock.initialize.mockResolvedValue(undefined);
     openF1Mock.getDrivers.mockResolvedValue({
       items: sampleDrivers,
@@ -88,17 +91,17 @@ describe('Tab3Page', () => {
 
   it('should load drivers and filter by favorites segment and search query', async () => {
     await component.loadDrivers();
-    expect(component.filteredDrivers().length).toBe(3);
+    expect(component.filteredDrivers.length).toBe(3);
 
     await component.toggleFavorite(44);
     expect(hapticsMock.mediumImpact).toHaveBeenCalledTimes(1);
-    expect(component.favoriteCount()).toBe(1);
+    expect(component.favoriteCount).toBe(1);
 
-    component.activeSegment.set('favorites');
-    expect(component.filteredDrivers().map((d) => d.driver_number)).toEqual([44]);
+    component.activeSegment = 'favorites';
+    expect(component.filteredDrivers.map((d) => d.driver_number)).toEqual([44]);
 
-    component.activeSegment.set('all');
-    component.searchQuery.set('mclaren');
-    expect(component.filteredDrivers().map((d) => d.name_acronym)).toEqual(['NOR']);
+    component.activeSegment = 'all';
+    component.searchQuery = 'mclaren';
+    expect(component.filteredDrivers.map((d) => d.name_acronym)).toEqual(['NOR']);
   });
 });

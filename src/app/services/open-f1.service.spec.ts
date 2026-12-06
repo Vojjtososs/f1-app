@@ -69,7 +69,6 @@ describe('OpenF1Service', () => {
       { status: 401, statusText: 'Unauthorized' },
     );
 
-    // Wait a microtask so the catch block triggers the fallback HTTP request.
     await Promise.resolve();
 
     const jolpicaReq = httpMock.expectOne('https://api.jolpi.ca/ergast/f1/2026.json');

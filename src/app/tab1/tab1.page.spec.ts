@@ -68,16 +68,16 @@ describe('Tab1Page', () => {
     await component.loadMeetings();
 
     expect(component).toBeTruthy();
-    expect(component.meetings().length).toBe(2);
-    expect(component.selectedMeetingKey()).toBe(1);
-    expect(component.countdown()?.isPast).toBe(false);
+    expect(component.meetings.length).toBe(2);
+    expect(component.selectedMeetingKey).toBe(1);
+    expect(component.countdown?.isPast).toBe(false);
   });
 
   it('should switch countdown target and trigger haptics when selecting a race', async () => {
     await component.loadMeetings();
     await component.selectMeeting(sampleMeetings[1]);
 
-    expect(component.selectedMeeting()?.meeting_key).toBe(2);
+    expect(component.selectedMeeting?.meeting_key).toBe(2);
     expect(hapticsMock.lightImpact).toHaveBeenCalledTimes(1);
   });
 });

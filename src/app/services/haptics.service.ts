@@ -5,21 +5,19 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
   providedIn: 'root',
 })
 export class HapticsService {
-  /** Subtle vibration for light UI interactions (race selection, radio play). */
   async lightImpact(): Promise<void> {
-    await this.triggerImpact(ImpactStyle.Light);
-  }
-
-  /** Slightly stronger vibration for toggling favorite drivers. */
-  async mediumImpact(): Promise<void> {
-    await this.triggerImpact(ImpactStyle.Medium);
-  }
-
-  private async triggerImpact(style: ImpactStyle): Promise<void> {
     try {
-      await Haptics.impact({ style });
+      await Haptics.impact({ style: ImpactStyle.Light });
     } catch {
-      // Haptics is not available in all desktop browsers or unit tests; ignore silently.
+      return;
+    }
+  }
+
+  async mediumImpact(): Promise<void> {
+    try {
+      await Haptics.impact({ style: ImpactStyle.Medium });
+    } catch {
+      return;
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import {
   IonBadge,
   IonButton,
@@ -25,8 +25,6 @@ import { ConstructorStanding, DriverStanding } from '../models/f1-standing';
 import { HapticsService } from '../services/haptics.service';
 import { OpenF1Service } from '../services/open-f1.service';
 
-type StandingsTab = 'drivers' | 'constructors';
-
 @Component({
   selector: 'app-tab4',
   templateUrl: 'tab4.page.html',
@@ -51,46 +49,48 @@ type StandingsTab = 'drivers' | 'constructors';
   ],
 })
 export class Tab4Page {
-  private readonly f1Api = inject(OpenF1Service);
-  private readonly haptics = inject(HapticsService);
+  private f1Api = inject(OpenF1Service);
+  private haptics = inject(HapticsService);
+  private cdr = inject(ChangeDetectorRef);
 
-  readonly seasonYear = new Date().getFullYear();
-  readonly activeSegment = signal<StandingsTab>('drivers');
-  readonly driverStandings = signal<DriverStanding[]>([]);
-  readonly constructorStandings = signal<ConstructorStanding[]>([]);
-  readonly loading = signal(false);
-  readonly errorMessage = signal('');
+  seasonYear = new Date().getFullYear();
+  activeSegment: 'drivers' | 'constructors' = 'drivers';
+  driverStandings: DriverStanding[] = [];
+  constructorStandings: ConstructorStanding[] = [];
+  loading = false;
+  errorMessage = '';
 
   constructor() {
     addIcons({ refreshOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
-    if (this.driverStandings().length === 0 && this.constructorStandings().length === 0) {
+    if (this.driverStandings.length === 0 && this.constructorStandings.length === 0) {
       await this.loadStandings();
     }
   }
 
   async loadStandings(): Promise<void> {
-    if (this.loading()) {
+    if (this.loading) {
       return;
     }
 
-    this.loading.set(true);
-    this.errorMessage.set('');
+    this.loading = true;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
 
     try {
       const [drivers, constructors] = await Promise.all([
         this.f1Api.getDriverStandings(this.seasonYear),
         this.f1Api.getConstructorStandings(this.seasonYear),
       ]);
-      this.driverStandings.set(drivers);
-      this.constructorStandings.set(constructors);
-    } catch (error) {
-      console.error('Failed to load F1 standings.', error);
-      this.errorMessage.set('Could not load championship standings. Please try again.');
+      this.driverStandings = drivers;
+      this.constructorStandings = constructors;
+    } catch {
+      this.errorMessage = 'Could not load championship standings. Please try again.';
     } finally {
-      this.loading.set(false);
+      this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -102,7 +102,7 @@ export class Tab4Page {
   async onSegmentChange(event: SegmentCustomEvent): Promise<void> {
     const value = event.detail.value;
     if (value === 'drivers' || value === 'constructors') {
-      this.activeSegment.set(value);
+      this.activeSegment = value;
       await this.haptics.lightImpact();
     }
   }

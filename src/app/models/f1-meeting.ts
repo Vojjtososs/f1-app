@@ -18,7 +18,6 @@ export interface RaceCountdown {
 }
 
 const COUNTRY_FLAGS: Record<string, string> = {
-  // OpenF1 3-letter country codes
   AUS: '🇦🇺',
   AUT: '🇦🇹',
   AZE: '🇦🇿',
@@ -49,8 +48,6 @@ const COUNTRY_FLAGS: Record<string, string> = {
   UAE: '🇦🇪',
   ARE: '🇦🇪',
   USA: '🇺🇸',
-
-  // Country names (used by Jolpica fallback or display names)
   AUSTRALIA: '🇦🇺',
   AUSTRIA: '🇦🇹',
   AZERBAIJAN: '🇦🇿',
@@ -79,33 +76,33 @@ const COUNTRY_FLAGS: Record<string, string> = {
   'UNITED STATES': '🇺🇸',
 };
 
-/** Filters out pre-season testing events so only official Grand Prix weekends remain. */
 export function isOfficialGrandPrix(meeting: F1Meeting): boolean {
-  const combined = `${meeting.meeting_name} ${meeting.meeting_official_name}`.toLowerCase();
-  return !combined.includes('testing') && !combined.includes('pre-season');
+  const name = (meeting.meeting_name + ' ' + meeting.meeting_official_name).toLowerCase();
+  return !name.includes('testing') && !name.includes('pre-season');
 }
 
-/** Returns a flag emoji for the given country code or name, with a checkered flag fallback. */
 export function getCountryFlag(countryCode: string, countryName: string): string {
-  const byCode = COUNTRY_FLAGS[countryCode.trim().toUpperCase()];
-  if (byCode) {
-    return byCode;
+  const flagByCode = COUNTRY_FLAGS[countryCode.toUpperCase()];
+  if (flagByCode) {
+    return flagByCode;
   }
 
-  const byName = COUNTRY_FLAGS[countryName.trim().toUpperCase()];
-  return byName ?? '🏁';
+  const flagByName = COUNTRY_FLAGS[countryName.toUpperCase()];
+  if (flagByName) {
+    return flagByName;
+  }
+
+  return '🏁';
 }
 
-/** Computes remaining days, hours, and minutes until a race weekend starts. */
 export function calculateCountdown(dateStart: string, now: Date = new Date()): RaceCountdown {
-  const targetMs = new Date(dateStart).getTime();
-  const diffMs = targetMs - now.getTime();
+  const diff = new Date(dateStart).getTime() - now.getTime();
 
-  if (Number.isNaN(targetMs) || diffMs <= 0) {
+  if (isNaN(diff) || diff <= 0) {
     return { days: 0, hours: 0, minutes: 0, isPast: true };
   }
 
-  const totalMinutes = Math.floor(diffMs / 60_000);
+  const totalMinutes = Math.floor(diff / 60000);
   const days = Math.floor(totalMinutes / (60 * 24));
   const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
   const minutes = totalMinutes % 60;
@@ -113,14 +110,11 @@ export function calculateCountdown(dateStart: string, now: Date = new Date()): R
   return { days, hours, minutes, isPast: false };
 }
 
-/** Picks the nearest upcoming race, or falls back to the last race of the season. */
-export function findNextMeeting(
-  meetings: F1Meeting[],
-  now: Date = new Date(),
-): F1Meeting | undefined {
-  const nowMs = now.getTime();
-  return (
-    meetings.find((meeting) => new Date(meeting.date_start).getTime() > nowMs) ??
-    meetings[meetings.length - 1]
-  );
+export function findNextMeeting(meetings: F1Meeting[], now: Date = new Date()): F1Meeting | undefined {
+  const next = meetings.find((m) => new Date(m.date_start).getTime() > now.getTime());
+  if (next) {
+    return next;
+  }
+
+  return meetings[meetings.length - 1];
 }

@@ -4,7 +4,7 @@
     <ion-buttons slot="end">
       <ion-button
         aria-label="Reload calendar"
-        [disabled]="loading()"
+        [disabled]="loading"
         (click)="loadMeetings()"
       >
         <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
@@ -19,20 +19,20 @@
   </ion-refresher>
 
   <div class="page-content">
-    @if (loading() && meetings().length === 0) {
+    @if (loading && meetings.length === 0) {
       <div class="state-message" role="status">
         <ion-spinner aria-hidden="true"></ion-spinner>
         <p>Loading {{ seasonYear }} Grand Prix calendar…</p>
       </div>
-    } @else if (errorMessage() && meetings().length === 0) {
+    } @else if (errorMessage && meetings.length === 0) {
       <div class="state-message" role="alert">
-        <p class="error-message">{{ errorMessage() }}</p>
+        <p class="error-message">{{ errorMessage }}</p>
         <ion-button (click)="loadMeetings()">Retry</ion-button>
       </div>
-    } @else if (meetings().length === 0) {
+    } @else if (meetings.length === 0) {
       <p class="state-message">No Grand Prix races found for {{ seasonYear }}.</p>
     } @else {
-      @if (selectedMeeting(); as race) {
+      @if (selectedMeeting; as race) {
         <ion-card class="countdown-card">
           <ion-card-header>
             <ion-card-subtitle>
@@ -42,7 +42,7 @@
           </ion-card-header>
 
           <ion-card-content>
-            @if (countdown(); as cd) {
+            @if (countdown; as cd) {
               @if (cd.isPast) {
                 <ion-badge color="medium">Completed Race</ion-badge>
               } @else {
@@ -68,14 +68,14 @@
 
       <ion-item lines="none" class="demo-toggle">
         <ion-toggle
-          [checked]="useDemoDate()"
+          [checked]="useDemoDate"
           (ionChange)="toggleDemoDate($event)"
         >
           Demo date (Oct 2026)
         </ion-toggle>
       </ion-item>
 
-      @if (dataSource() === 'jolpica') {
+      @if (dataSource === 'jolpica') {
         <p class="fallback-note">
           OpenF1 is currently restricted during a live session – showing {{ seasonYear }} schedule from Jolpica F1 API.
         </p>
@@ -84,14 +84,14 @@
       <ion-list>
         <ion-list-header>
           <ion-label>{{ seasonYear }} Grand Prix Schedule</ion-label>
-          <ion-note class="ion-padding-end">{{ meetings().length }} races</ion-note>
+          <ion-note class="ion-padding-end">{{ meetings.length }} races</ion-note>
         </ion-list-header>
 
-        @for (meeting of meetings(); track meeting.meeting_key) {
+        @for (meeting of meetings; track meeting.meeting_key) {
           <ion-item
             button
             [detail]="false"
-            [class.selected-race]="meeting.meeting_key === selectedMeetingKey()"
+            [class.selected-race]="meeting.meeting_key === selectedMeetingKey"
             (click)="selectMeeting(meeting)"
           >
             <span class="race-flag" slot="start" aria-hidden="true">{{ flagFor(meeting) }}</span>

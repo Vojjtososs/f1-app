@@ -4,7 +4,7 @@
     <ion-buttons slot="end">
       <ion-button
         aria-label="Reload team radio"
-        [disabled]="loading()"
+        [disabled]="loading"
         (click)="loadTeamRadio()"
       >
         <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
@@ -15,7 +15,7 @@
   <ion-toolbar>
     <ion-searchbar
       placeholder="Search driver or team"
-      [value]="searchQuery()"
+      [value]="searchQuery"
       (ionInput)="onSearchInput($event)"
     ></ion-searchbar>
   </ion-toolbar>
@@ -27,28 +27,28 @@
   </ion-refresher>
 
   <div class="page-content">
-    @if (audioError()) {
-      <p class="state-message error-message" role="alert">{{ audioError() }}</p>
+    @if (audioError) {
+      <p class="state-message error-message" role="alert">{{ audioError }}</p>
     }
 
-    @if (loading() && radios().length === 0) {
+    @if (loading && radios.length === 0) {
       <div class="state-message" role="status">
         <ion-spinner aria-hidden="true"></ion-spinner>
         <p>Loading latest team radio messages…</p>
       </div>
-    } @else if (errorMessage() && radios().length === 0) {
+    } @else if (errorMessage && radios.length === 0) {
       <div class="state-message" role="alert">
-        <p class="error-message">{{ errorMessage() }}</p>
+        <p class="error-message">{{ errorMessage }}</p>
         <ion-button (click)="loadTeamRadio()">Retry</ion-button>
       </div>
-    } @else if (radios().length === 0) {
+    } @else if (radios.length === 0) {
       <p class="state-message">No team radio recordings available for the latest session.</p>
-    } @else if (filteredRadios().length === 0) {
+    } @else if (filteredRadios.length === 0) {
       <p class="state-message">No matching team radio messages found.</p>
     } @else {
       <ion-list>
-        @for (item of filteredRadios(); track item.id) {
-          <ion-item [class.playing-item]="playingUrl() === item.radio.recording_url">
+        @for (item of filteredRadios; track item.id) {
+          <ion-item [class.playing-item]="playingUrl === item.radio.recording_url">
             <div slot="start" class="driver-tag">
               <ion-badge
                 class="driver-number"
@@ -70,9 +70,9 @@
             <ion-button
               slot="end"
               fill="clear"
-              [color]="playingUrl() === item.radio.recording_url ? 'primary' : 'dark'"
+              [color]="playingUrl === item.radio.recording_url ? 'primary' : 'dark'"
               [attr.aria-label]="
-                playingUrl() === item.radio.recording_url
+                playingUrl === item.radio.recording_url
                   ? 'Pause team radio'
                   : 'Play team radio'
               "
@@ -80,7 +80,7 @@
             >
               <ion-icon
                 slot="icon-only"
-                [name]="playingUrl() === item.radio.recording_url ? 'pause' : 'play'"
+                [name]="playingUrl === item.radio.recording_url ? 'pause' : 'play'"
               ></ion-icon>
             </ion-button>
           </ion-item>

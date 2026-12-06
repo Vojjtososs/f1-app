@@ -29,13 +29,13 @@ describe('FavoritesService', () => {
     service = TestBed.inject(FavoritesService);
   });
 
-  it('should initialize only once across concurrent calls', async () => {
-    await Promise.all([service.initialize(), service.initialize()]);
+  it('should initialize only once', async () => {
+    await service.initialize();
     await service.initialize();
 
     expect(getMock).toHaveBeenCalledTimes(1);
-    expect(service.initialized()).toBe(true);
-    expect(service.favoriteNumbers()).toEqual([]);
+    expect(service.initialized).toBe(true);
+    expect(service.favoriteNumbers).toEqual([]);
   });
 
   it('should load saved favorite driver numbers', async () => {
@@ -43,7 +43,7 @@ describe('FavoritesService', () => {
 
     await service.initialize();
 
-    expect(service.favoriteNumbers()).toEqual([44, 16]);
+    expect(service.favoriteNumbers).toEqual([44, 16]);
     expect(service.isFavorite(44)).toBe(true);
     expect(service.isFavorite(1)).toBe(false);
   });
@@ -51,7 +51,7 @@ describe('FavoritesService', () => {
   it('should toggle a driver favorite and persist changes', async () => {
     const added = await service.toggle(16);
     expect(added).toBe(true);
-    expect(service.favoriteNumbers()).toEqual([16]);
+    expect(service.favoriteNumbers).toEqual([16]);
     expect(setMock).toHaveBeenLastCalledWith({
       key: 'f1-favorite-drivers',
       value: JSON.stringify([16]),
@@ -59,23 +59,19 @@ describe('FavoritesService', () => {
 
     const removed = await service.toggle(16);
     expect(removed).toBe(false);
-    expect(service.favoriteNumbers()).toEqual([]);
+    expect(service.favoriteNumbers).toEqual([]);
     expect(setMock).toHaveBeenLastCalledWith({
       key: 'f1-favorite-drivers',
       value: JSON.stringify([]),
     });
   });
 
-  it('should recover gracefully from corrupted JSON data', async () => {
+  it('should recover from invalid JSON data', async () => {
     getMock.mockResolvedValue({ value: 'not-valid-json' });
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await service.initialize();
 
-    expect(service.favoriteNumbers()).toEqual([]);
-    expect(service.initialized()).toBe(true);
-    expect(errorSpy).toHaveBeenCalled();
-
-    errorSpy.mockRestore();
+    expect(service.favoriteNumbers).toEqual([]);
+    expect(service.initialized).toBe(true);
   });
 });

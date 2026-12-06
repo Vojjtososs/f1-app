@@ -77,14 +77,14 @@ describe('Tab2Page', () => {
 
   it('should create and filter team radio messages by driver, code, or team', async () => {
     await component.loadTeamRadio();
-    expect(component.filteredRadios().length).toBe(2);
+    expect(component.filteredRadios.length).toBe(2);
 
-    component.searchQuery.set('ferrari');
-    expect(component.filteredRadios().length).toBe(1);
-    expect(component.filteredRadios()[0].driver?.name_acronym).toBe('LEC');
+    component.searchQuery = 'ferrari';
+    expect(component.filteredRadios.length).toBe(1);
+    expect(component.filteredRadios[0].driver?.name_acronym).toBe('LEC');
 
-    component.searchQuery.set('NOR');
-    expect(component.filteredRadios().length).toBe(1);
-    expect(component.filteredRadios()[0].driver?.full_name).toBe('Lando Norris');
+    component.searchQuery = 'NOR';
+    expect(component.filteredRadios.length).toBe(1);
+    expect(component.filteredRadios[0].driver?.full_name).toBe('Lando Norris');
   });
 });

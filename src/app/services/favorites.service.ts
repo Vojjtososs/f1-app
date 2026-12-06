@@ -1,72 +1,53 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 
 @Injectable({
   providedIn: 'root',
 })
 export class FavoritesService {
-  private readonly storageKey = 'f1-favorite-drivers';
-  private readonly favoriteNumbersState = signal<number[]>([]);
-  private readonly initializedState = signal(false);
-  private initializationPromise: Promise<void> | null = null;
+  private storageKey = 'f1-favorite-drivers';
+  favoriteNumbers: number[] = [];
+  initialized = false;
 
-  readonly favoriteNumbers = this.favoriteNumbersState.asReadonly();
-  readonly initialized = this.initializedState.asReadonly();
+  async initialize(): Promise<void> {
+    if (this.initialized) {
+      return;
+    }
 
-  initialize(): Promise<void> {
-    this.initializationPromise ??= this.load();
-    return this.initializationPromise;
+    try {
+      const { value } = await Preferences.get({ key: this.storageKey });
+      if (value) {
+        const parsed = JSON.parse(value);
+        this.favoriteNumbers = Array.isArray(parsed) ? parsed : [];
+      } else {
+        this.favoriteNumbers = [];
+      }
+    } catch {
+      this.favoriteNumbers = [];
+    }
+
+    this.initialized = true;
   }
 
   isFavorite(driverNumber: number): boolean {
-    return this.favoriteNumbersState().includes(driverNumber);
+    return this.favoriteNumbers.includes(driverNumber);
   }
 
   async toggle(driverNumber: number): Promise<boolean> {
     await this.initialize();
 
-    const currentlyFavorite = this.isFavorite(driverNumber);
-    this.favoriteNumbersState.update((numbers) =>
-      currentlyFavorite
-        ? numbers.filter((num) => num !== driverNumber)
-        : [...numbers, driverNumber],
-    );
-
-    await this.persist();
-    return !currentlyFavorite;
-  }
-
-  private async load(): Promise<void> {
-    try {
-      const { value } = await Preferences.get({ key: this.storageKey });
-
-      if (value === null) {
-        this.favoriteNumbersState.set([]);
-        return;
-      }
-
-      const parsed: unknown = JSON.parse(value);
-
-      if (!Array.isArray(parsed)) {
-        throw new Error('Stored favorites do not have the expected array format.');
-      }
-
-      const validNumbers = parsed.filter(
-        (item): item is number => typeof item === 'number' && Number.isFinite(item),
-      );
-      this.favoriteNumbersState.set(validNumbers);
-    } catch (error) {
-      console.error('Failed to load favorite drivers from Preferences.', error);
-      this.favoriteNumbersState.set([]);
-    } finally {
-      this.initializedState.set(true);
+    const exists = this.isFavorite(driverNumber);
+    if (exists) {
+      this.favoriteNumbers = this.favoriteNumbers.filter((n) => n !== driverNumber);
+    } else {
+      this.favoriteNumbers = [...this.favoriteNumbers, driverNumber];
     }
-  }
 
-  private async persist(): Promise<void> {
     await Preferences.set({
       key: this.storageKey,
-      value: JSON.stringify(this.favoriteNumbersState()),
+      value: JSON.stringify(this.favoriteNumbers),
     });
+
+    return !exists;
   }
 }
