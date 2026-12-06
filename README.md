@@ -26,6 +26,7 @@ Aplikace je rozdělená do čtyř hlavních záložek:
 
 ### Požadavky
 - Node.js a npm
+- Ionic CLI (`npm install -g @ionic/cli`)
 - Android Studio (pouze pokud chcete aplikaci spustit na Androidu)
 
 ### 1. Instalace závislostí
@@ -37,24 +38,24 @@ npm install
 
 ### 2. Spuštění v prohlížeči
 ```bash
-npm start
+ionic serve
 ```
 
 ### 3. Sestavení projektu
 ```bash
-npm run build
+ionic build
 ```
 
 ### 4. Spuštění testů
 ```bash
-npm test
+ng test
 ```
 
 ### 5. Sestavení a spuštění pro Android
 ```bash
-npm run build
-npx cap sync android
-npx cap open android
+ionic build
+ionic cap sync android
+ionic cap open android
 ```
 Poté stačí projekt v Android Studiu spustit na emulátoru nebo připojeném zařízení.
 
