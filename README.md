@@ -39,7 +39,6 @@ npm install
 ```bash
 npm start
 ```
-Aplikace se spustí na `http://localhost:4200`.
 
 ### 3. Sestavení projektu
 ```bash
