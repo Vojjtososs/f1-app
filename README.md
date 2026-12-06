@@ -48,7 +48,7 @@ ionic build
 
 ### 4. Spuštění testů
 ```bash
-ng test
+npm test
 ```
 
 ### 5. Sestavení a spuštění pro Android
